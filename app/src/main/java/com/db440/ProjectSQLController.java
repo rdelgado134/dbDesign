@@ -17,6 +17,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.HBox;
 
 public class ProjectSQLController {
@@ -25,11 +26,18 @@ public class ProjectSQLController {
 
     private int currentQueryID = 0;
 
+    private String formatParam(String value, String fallback) {
+        return value.isEmpty() ? fallback : "'" + value.replace("'", "''") + "'";
+    }
+
     @FXML 
     private Label queryTitleLabel;
 
     @FXML 
     private TextField categoryField1, categoryField2, usernameField;
+
+    @FXML
+    private TextArea sqlPreviewArea;
 
     @FXML 
     private DatePicker datePicker;
@@ -57,6 +65,8 @@ public class ProjectSQLController {
 
         // This query does not have any users inputs, it is simply executed.
         // The above clear cleans of any inputs, and then no new ones are provided.
+
+        updateSqlPreview();
     }
 
     @FXML
@@ -76,6 +86,10 @@ public class ProjectSQLController {
         categoryField2.setPromptText("e.g. books");
 
         inputContainer.getChildren().addAll(label1, categoryField1, label2, categoryField2); // Collects and sends the above units to the page's' input fields section
+
+        categoryField1.textProperty().addListener((obs, oldVal, newVal) -> updateSqlPreview());
+        categoryField2.textProperty().addListener((obs, oldVal, newVal) -> updateSqlPreview());
+        updateSqlPreview();
     }
 
     @FXML
@@ -92,6 +106,9 @@ public class ProjectSQLController {
         usernameField.setPromptText("e.g. alice");
 
         inputContainer.getChildren().addAll(label, usernameField);
+
+        usernameField.textProperty().addListener((obs, oldVal, newVal) -> updateSqlPreview());
+        updateSqlPreview();
     }
 
     @FXML
@@ -108,6 +125,9 @@ public class ProjectSQLController {
         datePicker.setValue(LocalDate.now()); // Verify this works. Intent is to default to today's date.
 
         inputContainer.getChildren().addAll(label, datePicker);
+
+        datePicker.valueProperty().addListener((obs, oldVal, newVal) -> updateSqlPreview());
+        updateSqlPreview();
     }
 
     @FXML
@@ -118,6 +138,8 @@ public class ProjectSQLController {
         queryTitleLabel.setText("Query 5: Display all users who have submitted one or more reviews,\nwhere every review they have written is rated “Poor”.");
 
         inputContainer.getChildren().clear();
+
+        updateSqlPreview();
     }
 
     @FXML
@@ -128,6 +150,8 @@ public class ProjectSQLController {
         queryTitleLabel.setText("Query 6: Display all users whose posted items have never received a “Poor” review.\nItems with no reviews also count as never receiving a Poor review.");
 
         inputContainer.getChildren().clear();
+
+        updateSqlPreview();
     }
 
     public QueryResult executeQuery1() throws SQLException {
@@ -194,6 +218,39 @@ public class ProjectSQLController {
             return;
         }
         showResult(result);
+    }
+
+    private void updateSqlPreview() {
+        String sql = JdbcDao.getQuerySql(currentQueryID);
+        if (sql.isEmpty()) {
+            sqlPreviewArea.setVisible(false);
+            sqlPreviewArea.setManaged(false);
+            return;
+        }
+
+        sqlPreviewArea.setVisible(true);
+        sqlPreviewArea.setManaged(true);
+
+        switch (currentQueryID) {
+            case 2:
+                String cat1 = formatParam(categoryField1 != null ? categoryField1.getText().trim() : "", "<category 1>");
+                String cat2 = formatParam(categoryField2 != null ? categoryField2.getText().trim() : "", "<category 2>");
+                sql = sql.replaceFirst("\\?", cat1).replaceFirst("\\?", cat2);
+                break;
+            case 3:
+                String user = formatParam(usernameField != null ? usernameField.getText().trim() : "", "<username>");
+                sql = sql.replaceFirst("\\?", user);
+                break;
+            case 4:
+                LocalDate date = datePicker != null ? datePicker.getValue() : null;
+                String dateStr = date != null ? "'" + date + "'" : "<date>";
+                sql = sql.replace("?", dateStr);
+                break;
+            default:
+                break;
+        }
+
+        sqlPreviewArea.setText(sql);
     }
 
     // Builds one table column per result column, then fills in the rows.

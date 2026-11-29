@@ -8,6 +8,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.text.Font?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
@@ -32,6 +33,16 @@
             <VBox spacing="10">
                 <!-- Displays which query you're on. Updated when each query is selected. -->
                 <Label fx:id="queryTitleLabel" text="Select a query to begin" wrapText="true" minHeight="-Infinity"/>
+
+                <!-- SQL preview box -->
+                <TextArea fx:id="sqlPreviewArea"
+                    editable="false"
+                    wrapText="false"
+                    prefHeight="500"
+                    minHeight="100"
+                    visible="false"
+                    managed="false"
+                    style="-fx-font-family: monospace;" />
 
                 <!-- Displays the user inputs needed for the query, if any. Updated when each query is selected -->
                 <HBox fx:id="inputContainer" spacing="10"/>

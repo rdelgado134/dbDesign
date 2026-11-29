@@ -389,68 +389,128 @@ public class JdbcDao {
     // Q1: most expensive item(s) in each category; ties all show up because every
     // item whose price equals its category's maximum is returned.
     private static final String QUERY_1 =
-        "SELECT c.category_name AS `Category`, i.item_id AS `Item ID`, i.title AS `Title`, "
-            + "i.seller_username AS `Seller`, i.price AS `Price` "
-            + "FROM item i JOIN itemCategory c ON c.item_id = i.item_id "
-            + "WHERE i.price = (SELECT MAX(i2.price) FROM item i2 "
-            + "                 JOIN itemCategory c2 ON c2.item_id = i2.item_id "
-            + "                 WHERE c2.category_name = c.category_name) "
-            + "ORDER BY c.category_name, i.title";
+          "SELECT c.category_name AS `Category`,\n"
+        + "       i.item_id AS `Item ID`,\n"
+        + "       i.title AS `Title`,\n"
+        + "       i.seller_username AS `Seller`,\n"
+        + "       i.price AS `Price`\n"
+        + "FROM item i\n"
+        + "JOIN itemCategory c ON c.item_id = i.item_id\n"
+        + "WHERE i.price = (\n"
+        + "       SELECT MAX(i2.price)\n"
+        + "       FROM item i2\n"
+        + "       JOIN itemCategory c2 ON c2.item_id = i2.item_id\n"
+        + "       WHERE c2.category_name = c.category_name\n"
+        + ")\n"
+        + "ORDER BY c.category_name, i.title";
 
     // Q2: same seller, same day, two different items, one in category X and one in Y.
     private static final String QUERY_2 =
-        "SELECT i1.seller_username AS `Username`, i1.date_posted AS `Date Posted`, "
-            + "i1.title AS `Item in Category X`, i2.title AS `Item in Category Y` "
-            + "FROM item i1 "
-            + "JOIN itemCategory c1 ON c1.item_id = i1.item_id AND c1.category_name = ? "
-            + "JOIN item i2 ON i2.seller_username = i1.seller_username "
-            + "            AND i2.date_posted = i1.date_posted "
-            + "            AND i2.item_id <> i1.item_id "
-            + "JOIN itemCategory c2 ON c2.item_id = i2.item_id AND c2.category_name = ? "
-            + "ORDER BY `Username`, `Date Posted`, `Item in Category X`";
+          "SELECT i1.seller_username AS `Username`,\n"
+        + "       i1.date_posted AS `Date Posted`,\n"
+        + "       i1.title AS `Item in Category X`,\n"
+        + "       i2.title AS `Item in Category Y`\n"
+        + "FROM item i1\n"
+        + "JOIN itemCategory c1 ON c1.item_id = i1.item_id AND c1.category_name = ?\n"
+        + "JOIN item i2 ON i2.seller_username = i1.seller_username\n"
+        + "            AND i2.date_posted = i1.date_posted\n"
+        + "            AND i2.item_id <> i1.item_id\n"
+        + "JOIN itemCategory c2 ON c2.item_id = i2.item_id AND c2.category_name = ?\n"
+        + "ORDER BY `Username`, `Date Posted`, `Item in Category X`";
 
     // Q3: the user's items that have at least one review and no review below Good.
     private static final String QUERY_3 =
-        "SELECT i.item_id AS `Item ID`, i.title AS `Title`, i.price AS `Price`, "
-            + "i.date_posted AS `Date Posted`, "
-            + "(SELECT COUNT(*) FROM review r WHERE r.item_id = i.item_id) AS `Reviews` "
-            + "FROM item i "
-            + "WHERE i.seller_username = ? "
-            + "AND EXISTS (SELECT 1 FROM review r WHERE r.item_id = i.item_id) "
-            + "AND NOT EXISTS (SELECT 1 FROM review r WHERE r.item_id = i.item_id "
-            + "                AND r.rating NOT IN ('Excellent', 'Good')) "
-            + "ORDER BY i.title";
+          "SELECT i.item_id AS `Item ID`,\n"
+        + "       i.title AS `Title`,\n"
+        + "       i.price AS `Price`,\n"
+        + "       i.date_posted AS `Date Posted`,\n"
+        + "       (SELECT COUNT(*) FROM review r WHERE r.item_id = i.item_id) AS `Reviews`\n"
+        + "FROM item i\n"
+        + "WHERE i.seller_username = ?\n"
+        + "  AND EXISTS (\n"
+        + "      SELECT 1\n"
+        + "      FROM review r\n"
+        + "      WHERE r.item_id = i.item_id\n"
+        + "  )\n"
+        + "  AND NOT EXISTS (\n"
+        + "      SELECT 1\n"
+        + "      FROM review r\n"
+        + "      WHERE r.item_id = i.item_id\n"
+        + "        AND r.rating NOT IN ('Excellent', 'Good')\n"
+        + "  )\n"
+        + "ORDER BY i.title";
 
     // Q4: everyone whose count on that date equals the highest count (so ties all show up).
     private static final String QUERY_4 =
-        "SELECT i.seller_username AS `Username`, COUNT(*) AS `Items Posted` "
-            + "FROM item i WHERE i.date_posted = ? "
-            + "GROUP BY i.seller_username "
-            + "HAVING COUNT(*) = (SELECT MAX(t.posted) FROM "
-            + "                   (SELECT COUNT(*) AS posted FROM item "
-            + "                    WHERE date_posted = ? GROUP BY seller_username) t) "
-            + "ORDER BY `Username`";
+          "SELECT i.seller_username AS `Username`,\n"
+        + "       COUNT(*) AS `Items Posted`\n"
+        + "FROM item i\n"
+        + "WHERE i.date_posted = ?\n"
+        + "GROUP BY i.seller_username\n"
+        + "HAVING COUNT(*) = (\n"
+        + "    SELECT MAX(t.posted)\n"
+        + "    FROM (\n"
+        + "        SELECT COUNT(*) AS posted\n"
+        + "        FROM item\n"
+        + "        WHERE date_posted = ?\n"
+        + "        GROUP BY seller_username\n"
+        + "    ) t\n"
+        + ")\n"
+        + "ORDER BY `Username`";
 
     // Q5: has written a review, and no review they wrote is anything other than Poor.
     private static final String QUERY_5 =
-        "SELECT u.username AS `Username`, u.firstName AS `First Name`, u.lastName AS `Last Name`, "
-            + "(SELECT COUNT(*) FROM review r WHERE r.reviewer_username = u.username) AS `Reviews Written` "
-            + "FROM `user` u "
-            + "WHERE EXISTS (SELECT 1 FROM review r WHERE r.reviewer_username = u.username) "
-            + "AND NOT EXISTS (SELECT 1 FROM review r WHERE r.reviewer_username = u.username "
-            + "                AND r.rating <> 'Poor') "
-            + "ORDER BY u.username";
+          "SELECT u.username AS `Username`,\n"
+        + "       u.firstName AS `First Name`,\n"
+        + "       u.lastName AS `Last Name`,\n"
+        + "       (SELECT COUNT(*) FROM review r WHERE r.reviewer_username = u.username) AS `Reviews Written`\n"
+        + "FROM `user` u\n"
+        + "WHERE EXISTS (\n"
+        + "    SELECT 1\n"
+        + "    FROM review r\n"
+        + "    WHERE r.reviewer_username = u.username\n"
+        + ")\n"
+        + "  AND NOT EXISTS (\n"
+        + "    SELECT 1\n"
+        + "    FROM review r\n"
+        + "    WHERE r.reviewer_username = u.username\n"
+        + "      AND r.rating <> 'Poor'\n"
+        + ")\n"
+        + "ORDER BY u.username";
 
     // Q6: has posted at least one item, and none of their items has a Poor review.
     // Items with no reviews pass automatically. Users who never posted are left out.
     private static final String QUERY_6 =
-        "SELECT u.username AS `Username`, u.firstName AS `First Name`, u.lastName AS `Last Name`, "
-            + "(SELECT COUNT(*) FROM item i WHERE i.seller_username = u.username) AS `Items Posted` "
-            + "FROM `user` u "
-            + "WHERE EXISTS (SELECT 1 FROM item i WHERE i.seller_username = u.username) "
-            + "AND NOT EXISTS (SELECT 1 FROM item i JOIN review r ON r.item_id = i.item_id "
-            + "                WHERE i.seller_username = u.username AND r.rating = 'Poor') "
-            + "ORDER BY u.username";
+          "SELECT u.username AS `Username`,\n"
+        + "       u.firstName AS `First Name`,\n"
+        + "       u.lastName AS `Last Name`,\n"
+        + "       (SELECT COUNT(*) FROM item i WHERE i.seller_username = u.username) AS `Items Posted`\n"
+        + "FROM `user` u\n"
+        + "WHERE EXISTS (\n"
+        + "    SELECT 1\n"
+        + "    FROM item i\n"
+        + "    WHERE i.seller_username = u.username\n"
+        + ")\n"
+        + "  AND NOT EXISTS (\n"
+        + "    SELECT 1\n"
+        + "    FROM item i\n"
+        + "    JOIN review r ON r.item_id = i.item_id\n"
+        + "    WHERE i.seller_username = u.username\n"
+        + "      AND r.rating = 'Poor'\n"
+        + ")\n"
+        + "ORDER BY u.username";
+
+    public static String getQuerySql(int queryId) {
+        switch (queryId) {
+            case 1: return QUERY_1;
+            case 2: return QUERY_2;
+            case 3: return QUERY_3;
+            case 4: return QUERY_4;
+            case 5: return QUERY_5;
+            case 6: return QUERY_6;
+            default: return "";
+        }
+    }
 
     public QueryResult executeQuery1() throws SQLException {
         return runReport(QUERY_1);
