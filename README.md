@@ -1,6 +1,10 @@
 # dbDesign
 Project for COMP 440:Database Design
 
+## Phase 2
+
+[Phase 2 demo video ](https://youtu.be/O2FWZEAeL18)
+
 ## Contributions
 
 Josiah Weber:
@@ -36,9 +40,6 @@ Richie Delgado:
 - Built the Item Browser with category search, and the shared item listing with click-to-show description.
 - Project initialization.
 
-## Phase 2
-
-[Phase 2 demo video ](https://youtu.be/O2FWZEAeL18)
 
 
 ### Running Phase 2
