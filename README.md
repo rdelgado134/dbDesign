@@ -1,51 +1,45 @@
 # dbDesign
 Project for COMP 440:Database Design
 
+## Contributions
 
-## Phase 2 ( Due Nov 14 )
+Josiah Weber:
 
-- [ ] ER Design 
-- [ ] Relational Schema
-- [ ] Item Managament
-- [ ] Category Management
-- [ ] Review Management
-- [ ] Advanced SQL Queries
-   - [ ]Q1: Display the most expensive item(s) in each category.
-   - [ ]Q2: Find users who posted at leaste two different items on the same day(different categories).
-   - [ ]Q3:Display all items posted by a specified user that satisfy the following conditions.
-   - [ ]Q4 Given a date entered by the user, display the user(s) who posted the largest number of items on that date.
-   - [ ]Q5 Display all users who have submitted one or more reviews, and every review they have written is rated Poor.
-   - [ ]Q6: Display all users whose posted items have never received a Poor review
+- Designed the ER Diagram and basis of the relational schema. (Some later edits made by teammates)
+- Built the SQL commands which established the initial tables that were used during early development. (Some later edits made by teammates.)
+- Developed the initial program with basic UI based on a template I found online.
+- Established the logical layout of the program: how menus are organized, what needs to be within each menu, and what things a user interacts with to get the expected results.
+- After login, developed the main screen UI and “project SQL queries” screen UI, along with formatting and checking what user-defined values (if any) were needed in which query to be able to perform them. Built the functionality that displays the SQL code to be executed before actual execution.
 
-Extend Phase 1 into a functional online marketplace database application.
+Sean Lee:
 
-Each item is identified by a unique **Item ID**, a **title**, a **description**, the **date posted**, a **price**, and one or more **categories**. Each category is represented by a single lowercase word (for example, electronics, books, or gaming).
+- Wrote the MySQL schema for the user table and centralized the database connection settings (overridable with the DB_USERNAME / DB_PASSWORD environment variables).
+- Implemented secure password storage with PBKDF2 hashing, and the user data-access methods for registration and login (inserting users, checking for duplicate usernames/emails/phones, looking up password hashes).
+- Built the login form and controller, and the screen navigation and welcome page; documented database setup in the README.
+- Enforced the business rules in the database: wrote the triggers for the 2-items-per-day and 2-reviews-per-day limits, no reviewing your own item, read-only reviews, and keeping at least one category per item; added the rating CHECK, the case-sensitive lowercase-category CHECK, and ON DELETE CASCADE on reviews.
+- Created the demo data script (seed.sql) with items across multiple dates and reviews designed to test every query, including ties and edge cases.
+- Built review management: the Reviews page, the View Reviews button in the Item Browser, and the review database methods. The form explains when a user can't review an item.
+- Wrote the SQL for Queries 1–6 and connected them to the queries page so results display in a table; made the app show the database's rule messages (e.g. "You can post at most 2 items per day") instead of a generic error.
+- Finalized the ER diagram and relational schema (keys, table details, and where each business rule is enforced) and wrote the README's submission notes with the rule-enforcement table.
 
-Only registered users may **post**, **buy**, and **review** items. Each registered user is identified by a unique username (or user ID), password, first name, last name, email address, and phone number.
+Richie Delgado:
 
-The following business rules must be enforced:
+- Replaced the template registration form with the project's required fields and adjusted the form layout to fit the app window.
+- Added registration validation: schema enforcement, rejecting mismatched passwords, and normalizing phone numbers to digits only; removed unused template code.
+- Documented SQL injection examples and added the demo video link.
+- Planned and shot both demo videos.
+- Added the project requirements and item to-do list to the README.
+- Built the Session class to remember the logged-in user (stored on login, used for the welcome name, cleared on logout).
+- Created the Item model and the item and category database methods, with every update and delete limited to the item's seller.
+- Added input validation for item title, description, price, and categories.
+- Built the My Items page: add an item, update its price, delete it, and add or remove categories.
+- Built the Item Browser with category search, and the shared item listing with click-to-show description.
+- Project initialization.
 
-- A user may post at most two items per calendar day.
-- A user may submit at most two reviews per calendar day.
-- A user may submit only one review for a particular item.
-- A user cannot review their own item.
-- An item may receive zero or many reviews.
-- Each review consists of:
-   - A rating (Excellent, Good, Fair, or Poor)
-   - A short comment
-   - The review date
-- Once submitted, a review cannot be modified.
+## Phase 2
 
-Whenever possible, business rules should be enforced by the database (for example, using primary keys, foreign keys, UNIQUE constraints, CHECK constraints, triggers, stored procedures, or transactions). Rules that cannot reasonably be enforced by the database may be implemented in the application layer. Your documentation should clearly indicate where each business rule is enforced.
+[Phase 2 demo video ](https://youtu.be/O2FWZEAeL18)
 
-All functionality must be performed through application interface(UI).
-
-## Phase 2 submission notes
-
-**YouTube demo:** _(link)_
-
-### Documents
-- ER diagram and relational schema are submitted as separate PDFs (`ER_Diagram.pdf`, `Relational_Schema.pdf`). The relational schema PDF also contains the ER-to-table mapping and the rule-enforcement table.
 
 ### Running Phase 2
 1. Rebuild the database so the new constraints and triggers are installed. In Workbench run
@@ -55,34 +49,6 @@ All functionality must be performed through application interface(UI).
    The top of `seed.sql` lists the expected result of every query.
 3. Start the app as usual (`.\mvnw.cmd clean javafx:run` / `./mvnw clean javafx:run` in `app/`).
 
-Pages: **My Items** (post item, update price, delete, add/remove categories) ·
-**Item Browser** (all items, search by category, **View Reviews** → read and write reviews) ·
-**Project SQL Queries** (Queries 1–6).
-
-### Where each business rule is enforced
-| Business rule | Enforced by |
-|---|---|
-| Unique username, email, phone | DB: `PRIMARY KEY (username)`, `UNIQUE (email)`, `UNIQUE (phone)` |
-| At most 2 items per user per calendar day | DB: trigger `trg_item_max_two_per_day` |
-| Every item has 1+ categories | DB: item and categories inserted in one transaction; trigger `trg_itemcategory_keep_one` blocks removing the last one |
-| Category is one lowercase word | DB: `CHECK chk_category_lowercase_word` (case-sensitive) |
-| At most 2 reviews per user per calendar day | DB: trigger `trg_review_max_two_per_day` |
-| One review per user per item | DB: `UNIQUE (reviewer_username, item_id)` |
-| Cannot review your own item | DB: trigger `trg_review_not_own_item` |
-| Rating is Excellent / Good / Fair / Poor | DB: `CHECK chk_review_rating` |
-| Reviews cannot be modified | DB: trigger `trg_review_read_only`; the app has no edit option |
-| Only the seller can update or delete an item | App: every `UPDATE`/`DELETE` includes `WHERE seller_username = ?` with the logged-in user |
-
-When the database rejects a change, the app shows the trigger's or constraint's message
-(e.g. "You can post at most 2 items per day").
-
-### Design decisions
-- **Review limit:** the assignment lists both 2 and 3 reviews per day; per the instructor we use **2**.
-- **Categories** are a multivalued attribute of Item in the ER diagram, stored in `itemCategory`.
-- **Deleting an item** also deletes its categories and reviews (`ON DELETE CASCADE`).
-- **Query 2:** the two items must be different items. X and Y may be the same category
-  (then the user needs two different items in that category on the same day).
-- **Query 6:** lists users who have posted at least one item; users who never posted anything are not included.
 
 ## Phase 1 ( Due Oct 4th ) 
 
@@ -93,11 +59,6 @@ When the database rejects a change, the app shows the trigger's or constraint's 
  2. UI pages
     - User registration
     - login
-
-SQL injection should be prevented. 
-Duplicate username, email and phone must be detected and signup should fail.
-
-Unmatching passwords should be detected as well. 
 
 ## Developer tooling install
 - JDK version 21 or newer.
